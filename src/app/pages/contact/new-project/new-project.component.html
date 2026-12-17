@@ -23,10 +23,13 @@
           >
             <strong>Success!</strong> Your request has been submitted. We'll be
             in touch soon!
+            <ul *ngIf="submitNotifications.length" class="mb-0 mt-2">
+              <li *ngFor="let note of submitNotifications">{{ note }}</li>
+            </ul>
             <button
               type="button"
               class="btn-close"
-              (click)="submitSuccess = false"
+              (click)="submitSuccess = false; submitNotifications = []"
               aria-label="Close"
             ></button>
           </div>
@@ -36,12 +39,19 @@
             class="alert alert-danger alert-dismissible fade show"
             role="alert"
           >
-            <strong>Error!</strong> There was a problem submitting your request.
-            Please try again.
+            <strong>Error!</strong>
+            <ng-container *ngIf="submitNotifications.length; else genericSubmitError">
+              <ul class="mb-0 mt-2">
+                <li *ngFor="let note of submitNotifications">{{ note }}</li>
+              </ul>
+            </ng-container>
+            <ng-template #genericSubmitError>
+              There was a problem submitting your request. Please try again.
+            </ng-template>
             <button
               type="button"
               class="btn-close"
-              (click)="submitError = false"
+              (click)="submitError = false; submitNotifications = []"
               aria-label="Close"
             ></button>
           </div>

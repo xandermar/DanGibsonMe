@@ -24,6 +24,7 @@ export class NewProjectComponent {
   submitting = false;
   submitSuccess = false;
   submitError = false;
+  submitNotifications: string[] = [];
 
   constructor(private http: HttpClient) {}
 
@@ -33,6 +34,7 @@ export class NewProjectComponent {
     this.submitting = true;
     this.submitSuccess = false;
     this.submitError = false;
+    this.submitNotifications = [];
 
     const formData = new FormData();
     formData.append('firstName', this.hiringForm.firstName);
@@ -49,33 +51,71 @@ export class NewProjectComponent {
       formData.append('projectLocation', this.hiringForm.projectLocation);
     }
 
-    this.http.post('https://scripts.xdm.io/dangibson.php', formData).subscribe({
-      next: () => {
-        this.submitting = false;
-        this.submitSuccess = true;
-        // Reset form
-        this.hiringForm = {
-          firstName: '',
-          lastName: '',
-          yourCompanyName: '',
-          projectCompanyName: '',
-          email: '',
-          phone: '',
-          jobDescription: '',
-          rateRange: '',
-          employmentType: '',
-          workLocation: '',
-          projectLocation: '',
-        };
-      },
-      error: (error) => {
-        this.submitting = false;
-        this.submitError = true;
-        console.error('Form submission error:', error);
-        console.error('Error status:', error.status);
-        console.error('Error message:', error.message);
-        console.error('Error details:', error.error);
-      },
-    });
+    this.http
+      .post<{ ok?: boolean; notifications?: unknown }>(
+        'https://scripts.xdm.io/dangibson.php',
+        formData,
+        { headers: { Accept: 'application/json' } }
+      )
+      .subscribe({
+        next: (response) => {
+          this.submitting = false;
+          const notifications = this.readNotifications(response);
+          if (response?.ok === false) {
+            this.submitError = true;
+            this.submitNotifications = notifications;
+            return;
+          }
+          this.submitSuccess = true;
+          this.submitNotifications = notifications;
+          this.hiringForm = {
+            firstName: '',
+            lastName: '',
+            yourCompanyName: '',
+            projectCompanyName: '',
+            email: '',
+            phone: '',
+            jobDescription: '',
+            rateRange: '',
+            employmentType: '',
+            workLocation: '',
+            projectLocation: '',
+          };
+        },
+        error: (error) => {
+          this.submitting = false;
+          this.submitError = true;
+          this.submitNotifications = this.readNotifications(error?.error);
+          console.error('Form submission error:', error);
+          console.error('Error status:', error.status);
+          console.error('Error message:', error.message);
+          console.error('Error details:', error.error);
+        },
+      });
+  }
+
+  private readNotifications(body: unknown): string[] {
+    let payload = body;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        return [];
+      }
+    }
+    if (
+      !payload ||
+      typeof payload !== 'object' ||
+      !('notifications' in payload)
+    ) {
+      return [];
+    }
+    const notifications = (payload as { notifications?: unknown }).notifications;
+    if (!Array.isArray(notifications)) {
+      return [];
+    }
+    return notifications.filter(
+      (note): note is string => typeof note === 'string' && note.trim() !== ''
+    );
   }
 }

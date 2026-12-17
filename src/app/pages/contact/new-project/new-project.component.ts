@@ -49,7 +49,7 @@ export class NewProjectComponent {
       formData.append('projectLocation', this.hiringForm.projectLocation);
     }
 
-    this.http.post('https://forms.xdm.io/dangibson.php', formData).subscribe({
+    this.http.post('https://scripts.xdm.io/dangibson.php', formData).subscribe({
       next: () => {
         this.submitting = false;
         this.submitSuccess = true;
